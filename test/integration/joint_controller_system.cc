@@ -171,7 +171,7 @@ TEST_F(JointControllerTestFixture,
 
   server.SetUpdatePeriod(0ns);
 
-  const std::string linkName = "rotor3";
+  const std::string linkName = "rotor4";
 
   test::Relay testSystem;
   math::Vector3d angularVelocity;
@@ -251,7 +251,7 @@ TEST_F(JointControllerTestFixture,
 
   server.SetUpdatePeriod(0ns);
 
-  const std::string linkName = "rotor2";
+  const std::string linkName = "rotor3";
 
   test::Relay testSystem;
   math::Vector3d angularVelocity;
@@ -293,7 +293,7 @@ TEST_F(JointControllerTestFixture,
   // Publish command and check that the joint velocity is set
   transport::Node node;
   auto pub = node.Advertise<msgs::Double>(
-      "/model/joint_controller_test_1/joint/j2/cmd_vel");
+      "/model/joint_controller_test_2/joint/j1/cmd_vel");
 
   const double testAngVel{20.0};
   msgs::Double msg;

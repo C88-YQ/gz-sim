@@ -286,6 +286,68 @@ TEST_F(JointPositionControllerTestFixture,
 }
 
 /////////////////////////////////////////////////
+// Tests that the JointPositionController commands multiple joints
+// using the default topic.
+TEST_F(JointPositionControllerTestFixture,
+       GZ_UTILS_TEST_DISABLED_ON_WIN32(
+       JointPositionMultipleJointsCommand))
+{
+  using namespace std::chrono_literals;
+
+  // Start server
+  ServerConfig serverConfig;
+  serverConfig.SetSdfFile(common::joinPaths(
+      PROJECT_SOURCE_PATH, "test", "worlds",
+      "joint_position_controller_multiple_joints.sdf"));
+
+  Server server(serverConfig);
+  EXPECT_FALSE(server.Running());
+  EXPECT_FALSE(*server.Running(0));
+
+  server.SetUpdatePeriod(0ns);
+
+  const std::string jointName1 = "j1";
+  const std::string jointName2 = "j2";
+
+  this->EnableJointPosition(server, jointName1);
+  this->EnableJointPosition(server, jointName2);
+
+  const std::size_t initIters = 10;
+  server.Run(true, initIters, false);
+
+  auto pos1 = this->JointPosition(server, jointName1);
+  auto pos2 = this->JointPosition(server, jointName2);
+  ASSERT_FALSE(pos1.empty());
+  ASSERT_FALSE(pos2.empty());
+  EXPECT_NEAR(0, pos1.at(0), TOL);
+  EXPECT_NEAR(0, pos2.at(0), TOL);
+
+  // The default topic is based on the first joint name.
+  transport::Node node;
+  auto pub = node.Advertise<msgs::Double>(
+      "/model/joint_position_controller_test/joint/j1/0/cmd_pos");
+
+  const double targetPosition{2.0};
+  msgs::Double msg;
+  msg.set_data(targetPosition);
+
+  ASSERT_TRUE(pub.Publish(msg));
+  std::this_thread::sleep_for(100ms);
+
+  const std::size_t testIters = 1000;
+  server.Run(true, testIters, false);
+
+  pos1 = this->JointPosition(server, jointName1);
+  pos2 = this->JointPosition(server, jointName2);
+  ASSERT_FALSE(pos1.empty());
+  ASSERT_FALSE(pos2.empty());
+  EXPECT_NEAR(targetPosition, pos1.at(0), TOL);
+
+  // Only j1 provides PID feedback, so j2 can retain a small position error.
+  EXPECT_NEAR(targetPosition, pos2.at(0), 5e-3);
+}
+
+/////////////////////////////////////////////////
 // Tests that the JointPositionController commands joints in
 // nested models.
 TEST_F(JointPositionControllerTestFixture,
